@@ -1,14 +1,10 @@
-<script lang="ts" module>
-  // At most one unusual event per visit.
-  let spokeThisVisit = false;
-</script>
-
 <script lang="ts">
+  import Connections from "../lib/Connections.svelte";
   import Controls from "../lib/Controls.svelte";
   import Masthead from "../lib/Masthead.svelte";
   import { onSilence } from "../lib/silence";
   import { ambience } from "../lib/sound";
-  import { log, updateSettings } from "../lib/station.svelte";
+  import { log, markSilence, updateSettings } from "../lib/station.svelte";
   import Corridor from "./Corridor.svelte";
   import Notice from "./Notice.svelte";
 
@@ -20,10 +16,13 @@
 
   const STATIONS = ["01", "02", "03", "04", "05", "06"];
 
+  // At most one unusual event per visit.
+  const hadEvent = $derived(log.visits.at(-1)?.event !== undefined);
+
   $effect(() => {
-    if (stage !== "waiting" || spokeThisVisit) return;
+    if (stage !== "waiting" || hadEvent) return;
     return onSilence(() => {
-      spokeThisVisit = true;
+      markSilence();
       spoken = 1;
       ambience.click();
       setTimeout(() => (spoken = 2), 3500);
@@ -87,14 +86,16 @@
     </main>
 
     <footer class="flex flex-col gap-4 px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-8 sm:pb-5 lg:flex-row lg:items-end lg:justify-between">
-      <div class="font-mono text-sm text-system">
-        <h2 class="mb-1">STATIONS</h2>
-        <ul class="grid w-fit grid-cols-2 gap-x-8 sm:grid-cols-3">
-          {#each STATIONS as station}
-            <li>{station} closed</li>
-          {/each}
-        </ul>
-        <p class="mt-3">ACTIVE CONNECTIONS 2</p>
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:gap-12">
+        <div class="font-mono text-sm text-system">
+          <h2 class="mb-1">STATIONS</h2>
+          <ul class="grid w-fit grid-cols-2 gap-x-8 sm:grid-cols-3">
+            {#each STATIONS as station}
+              <li>{station} closed</li>
+            {/each}
+          </ul>
+        </div>
+        <Connections />
       </div>
       <Controls />
     </footer>

@@ -27,14 +27,14 @@ To open it on a phone in the same Wi-Fi, run `npm run dev -- --host` and use the
 | `npm run build` | Production build in `dist/` |
 | `npm run preview` | Serves the production build |
 
-To start again as a first-time visitor, use **About > Delete everything** on the site.
+To start again as a first-time visitor, use **About > Delete everything** on the site. To see a second visit, open a record, then use **Disconnect**: the other active connection now repeats what you did. A break of 30 minutes has the same effect.
 
 ## Structure
 
 ```
 content/records/   story records, one Markdown file each
 src/views/         screens
-src/lib/           station log, routes, clock, silence timer, sound, corridor shader
+src/lib/           station log, visits, routes, clock, silence timer, sound, corridor shader
 src/styles/        theme values and shared styles
 tools/records.ts   turns records into modules, and fails the build on a broken one
 tests/             unit tests

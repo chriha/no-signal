@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ambience } from "../lib/sound";
-  import { deleteEverything } from "../lib/station.svelte";
+  import { deleteEverything, exportLog, importLog } from "../lib/station.svelte";
 
   let stage = $state<"idle" | "confirm" | "deleted">("idle");
 
@@ -8,6 +8,27 @@
     ambience.stop();
     deleteEverything();
     stage = "deleted";
+    loaded = undefined;
+  }
+
+  let loaded = $state<boolean>();
+
+  function exportFile() {
+    const url = URL.createObjectURL(new Blob([exportLog()], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "no-signal-station.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function importFile(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    if (!file) return;
+    loaded = importLog(await file.text());
+    if (loaded) stage = "idle";
+    // Choosing the same file again should work too.
+    input.value = "";
   }
 </script>
 
@@ -21,10 +42,41 @@
 
   <h2 class="mt-10 text-lg font-medium">What it stores</h2>
   <p class="mt-2">
-    Your sound and calm mode settings, and that you have read the notice. They are kept in this
-    browser and sent nowhere. There are no accounts, cookies or analytics.
+    Your last five visits: when they were, what you opened, in what order and for how long. Also
+    your sound and calm mode settings, and that you have read the notice. The story uses the visits.
+    All of it is kept in this browser and sent nowhere. There are no accounts, cookies or analytics.
   </p>
-  <p class="mt-3">The site never uses your camera, microphone, location or files.</p>
+  <p class="mt-3">
+    The site never uses your camera, microphone or location, and reads no files except a station
+    file that you choose below.
+  </p>
+
+  <h2 class="mt-10 text-lg font-medium">Move or back up</h2>
+  <p class="mt-2">
+    A station file holds everything listed above. Browsers sometimes clear stored data, and a file
+    brings it back, here or on another device. Importing one replaces what this browser remembers.
+  </p>
+  <div class="mt-4 flex flex-wrap gap-4">
+    <button class="min-h-12 border border-quiet px-5 transition-colors hover:border-human" onclick={exportFile}>
+      Export station file
+    </button>
+    <label class="inline-flex min-h-12 cursor-pointer items-center border border-quiet px-5 transition-colors hover:border-human has-focus-visible:outline has-focus-visible:outline-offset-6 has-focus-visible:outline-system">
+      Import station file
+      <input
+        type="file"
+        accept=".json,application/json"
+        class="sr-only"
+        onchange={(event) => importFile(event.currentTarget)}
+      />
+    </label>
+  </div>
+  <p class="mt-3" aria-live="polite">
+    {#if loaded === true}
+      Imported. The story continues from that file.
+    {:else if loaded === false}
+      This is not a station file. Nothing was changed.
+    {/if}
+  </p>
 
   <h2 class="mt-10 text-lg font-medium">Delete everything</h2>
   <div aria-live="polite">

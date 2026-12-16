@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import type { RecordModule } from "../../tools/records";
+  import Connections from "../lib/Connections.svelte";
   import Controls from "../lib/Controls.svelte";
   import Masthead from "../lib/Masthead.svelte";
 
@@ -35,8 +36,9 @@
     </article>
   </main>
 
-  <footer class="px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-8 sm:pb-5">
-    <Controls disconnect />
+  <footer class="flex flex-col gap-4 px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-8 sm:pb-5 lg:flex-row lg:items-end lg:justify-between">
+    <Connections />
+    <Controls connected />
   </footer>
 </div>
 

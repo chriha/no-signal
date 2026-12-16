@@ -1,8 +1,11 @@
 <script lang="ts">
   import { ambience } from "./sound";
-  import { log, updateSettings } from "./station.svelte";
+  import { disconnect, log, updateSettings } from "./station.svelte";
+  import { connectedVisits } from "./visits";
 
-  let { disconnect = false }: { disconnect?: boolean } = $props();
+  let { connected = false }: { connected?: boolean } = $props();
+
+  const hasLog = $derived(connectedVisits(log.visits).length > 0);
 
   function toggleSound() {
     const sound = !log.settings.sound;
@@ -13,8 +16,11 @@
 </script>
 
 <nav class="flex flex-wrap gap-x-6 text-sm text-quiet" aria-label="Settings and information">
-  {#if disconnect}
-    <a class="control" href="#/">Disconnect</a>
+  {#if connected}
+    <a class="control" href="#/" onclick={disconnect}>Disconnect</a>
+  {/if}
+  {#if hasLog}
+    <a class="control" href="#/log">Station log</a>
   {/if}
   <button class="control" aria-pressed={log.settings.sound} onclick={toggleSound}>
     Sound {log.settings.sound ? "on" : "off"}

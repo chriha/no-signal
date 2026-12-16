@@ -72,6 +72,8 @@ ACTIVE CONNECTIONS: 2
 - **Visit 2:** it moves. Attentive visitors recognise their own path.
 - **Visit 3:** it leaves the path and opens a file you have not found.
 
+The replay runs at the visitor's own pace, but no stop lasts longer than 42 seconds. Where the old visit ended there are 42 seconds of silence, then it starts over.
+
 The last step doubles as the **hint system**. If you are stuck, your predecessor goes where you should go next.
 
 ### B. The 42 seconds
@@ -251,10 +253,14 @@ One key, `nosignal.v1`, holding a versioned JSON object:
 ```ts
 type StationLog = {
   version: 1;
-  visits: { start: string; end: string; path: Action[] }[]; // last 5 kept
+  visits: {                         // last 5 kept
+    start: string; end: string;
+    path: { place: string; seconds: number }[];  // seconds with the page in view
+    closed?: boolean;               // left with "Disconnect"
+    event?: string;                 // the one unusual event of this visit
+  }[];
   discovered: string[];             // file and clue ids
   seen: Record<string, number>;     // file id -> version last read
-  events: Record<string, string>;   // event id -> when it fired
   links: [string, string][];        // case board connections
   fragment?: number;                // 1-6, assigned after Chapter 1
   inbox: { id: string; from: "you" | "network"; text: string; at: string }[];
@@ -338,11 +344,17 @@ Each step ends with something that can be opened and judged. Ticked items are bu
   - [x] Ambient sound, off by default
   - [x] The 42 seconds on the home screen
   - [x] About page with "delete everything"
-  - [x] Deployment workflow (written, not yet run)
-  - [ ] Live at `no-signal.chriha.de`
+  - [x] Deployment workflow
+  - [x] Live at `no-signal.chriha.de`
   - [ ] Judged on a real phone and desktop
-- [ ] **Step 2.** **Memory.** Station log, visits, export, import, delete, and the replayed second connection. *Done when* a second visit visibly repeats the first.
+- [x] **Step 2.** **Memory.** Station log, visits, export, import, delete, and the replayed second connection. *Done when* a second visit visibly repeats the first.
+  - [x] Visits: path and time in view, ended by "Disconnect" or a 30-minute break
+  - [x] The second connection repeats the previous visit
+  - [x] Station log page
+  - [x] Export and import of the station file, on the About page
+  - [x] Delete, also when the site is open in several tabs
 - [ ] **Step 3.** **Chapter 1, playable and plain.** Archive, receiver, conversation, case board and Inbox with final text and placeholder images. *Done when* someone unfamiliar finishes it without help.
+  - [ ] From the third visit, the second connection leaves the path and opens a file not yet found (moved from step 2, as it needs more than one file)
 - [ ] **Step 4.** **Chapter 1, finished.** Camera feeds, voices, filled gaps, Void, ending and live events from `network.json`. *Done when* the automated playthrough passes for all three endings.
 - [ ] **Step 5.** **Release.** Accessibility, performance (first load under 500 KB before images and audio), and testing in Safari, Firefox and Chrome.
 - [ ] **Step 6.** **Afterwards.** Community puzzle, AI transmissions, then Chapter 2.

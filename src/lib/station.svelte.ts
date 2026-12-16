@@ -1,4 +1,7 @@
-import { emptyLog, parseLog, STORAGE_KEY, type Settings } from "./log";
+import { emptyLog, parseLog, readLog, serialiseLog, STORAGE_KEY, type Settings } from "./log";
+import { arrive, connectedVisits, isOpen, type Place } from "./visits";
+
+const SAVE_EVERY_SECONDS = 5;
 
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -13,13 +16,57 @@ function read(): string | null {
 
 export const log = $state(parseLog(read(), reducedMotion()));
 
-export function updateSettings(change: Partial<Settings>) {
-  Object.assign(log.settings, change);
+function save() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(log));
+    localStorage.setItem(STORAGE_KEY, serialiseLog(log));
   } catch {
     // See read().
   }
+}
+
+/** Where the visitor is now. The about page is outside the story, so it is nowhere. */
+let here: Place | undefined;
+
+// Until the visitor has connected there is no visit to save.
+const saveVisit = () => {
+  if (connectedVisits(log.visits).length) save();
+};
+
+export function goTo(place: Place | undefined) {
+  here = place;
+  if (!place) return;
+  log.visits = arrive(log.visits, place, Date.now());
+  saveVisit();
+}
+
+/** Ends the visit. The next one begins in the corridor, right away. */
+export function disconnect() {
+  const visit = log.visits.at(-1);
+  if (visit) visit.closed = true;
+  goTo("home");
+}
+
+/** The network has spoken. It does so once per visit. */
+export function markSilence() {
+  const visit = log.visits.at(-1);
+  if (visit) visit.event = "silence";
+  saveVisit();
+}
+
+export function updateSettings(change: Partial<Settings>) {
+  Object.assign(log.settings, change);
+  save();
+}
+
+export const exportLog = () => serialiseLog(log, 2);
+
+/** Replaces the log with an exported one. Returns false if the text is not a station file. */
+export function importLog(raw: string): boolean {
+  const imported = readLog(raw, reducedMotion());
+  if (!imported) return false;
+  Object.assign(log, imported);
+  save();
+  return true;
 }
 
 export function deleteEverything() {
@@ -30,3 +77,27 @@ export function deleteEverything() {
     // See read().
   }
 }
+
+let unsaved = 0;
+
+setInterval(() => {
+  if (!here || document.hidden) return;
+  const visit = log.visits.at(-1);
+  // The device slept, or another tab ended the visit.
+  if (!isOpen(visit, Date.now())) return goTo(here);
+  visit.path.at(-1)!.seconds += 1;
+  visit.end = new Date().toISOString();
+  if (++unsaved < SAVE_EVERY_SECONDS) return;
+  unsaved = 0;
+  saveVisit();
+}, 1000);
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) saveVisit();
+  else goTo(here);
+});
+
+// Another tab changed or deleted the log. Without this, this tab would write its old copy back.
+addEventListener("storage", ({ key, newValue }) => {
+  if (key === STORAGE_KEY || key === null) Object.assign(log, parseLog(newValue, reducedMotion()));
+});
