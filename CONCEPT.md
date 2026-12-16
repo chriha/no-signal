@@ -258,7 +258,7 @@ type StationLog = {
   links: [string, string][];        // case board connections
   fragment?: number;                // 1-6, assigned after Chapter 1
   inbox: { id: string; from: "you" | "network"; text: string; at: string }[];
-  settings: { sound: boolean; captions: boolean; calm: boolean };
+  settings: { noticed: boolean; sound: boolean; captions: boolean; calm: boolean };
 };
 ```
 
@@ -327,14 +327,25 @@ Both need a small service that accepts visitors' input. As `chriha.de` is alread
 
 ## 10. Plan
 
-Each step ends with something that can be opened and judged.
+Each step ends with something that can be opened and judged. Ticked items are built and checked. A step is ticked once its *done when* is met.
 
-1. **Atmosphere test.** Home screen, connect transition, one document, ambient sound, live at `no-signal.chriha.de`. *Done when* it feels right on a phone and a desktop. If it does not, nothing after this matters.
-2. **Memory.** Station log, visits, export, import, delete, and the replayed second connection. *Done when* a second visit visibly repeats the first.
-3. **Chapter 1, playable and plain.** Archive, receiver, conversation, case board and Inbox with final text and placeholder images. *Done when* someone unfamiliar finishes it without help.
-4. **Chapter 1, finished.** Camera feeds, voices, filled gaps, Void, ending and live events from `network.json`. *Done when* the automated playthrough passes for all three endings.
-5. **Release.** Accessibility, performance (first load under 500 KB before images and audio), and testing in Safari, Firefox and Chrome.
-6. **Afterwards.** Community puzzle, AI transmissions, then Chapter 2.
+- [ ] **Step 1.** **Atmosphere test.** Home screen, connect transition, one document, ambient sound, live at `no-signal.chriha.de`. *Done when* it feels right on a phone and a desktop. If it does not, nothing after this matters.
+  - [x] Project setup: Svelte, TypeScript, Vite, Tailwind, tests, README
+  - [x] Home screen, with the corridor from section 6 as the one small light
+  - [x] Notice before connecting, calm mode, sound switch (section 9)
+  - [x] Connect transition: the walk to the open door
+  - [x] One document: record 0017, with gaps and filled-in words
+  - [x] Ambient sound, off by default
+  - [x] The 42 seconds on the home screen
+  - [x] About page with "delete everything"
+  - [x] Deployment workflow (written, not yet run)
+  - [ ] Live at `no-signal.chriha.de`
+  - [ ] Judged on a real phone and desktop
+- [ ] **Step 2.** **Memory.** Station log, visits, export, import, delete, and the replayed second connection. *Done when* a second visit visibly repeats the first.
+- [ ] **Step 3.** **Chapter 1, playable and plain.** Archive, receiver, conversation, case board and Inbox with final text and placeholder images. *Done when* someone unfamiliar finishes it without help.
+- [ ] **Step 4.** **Chapter 1, finished.** Camera feeds, voices, filled gaps, Void, ending and live events from `network.json`. *Done when* the automated playthrough passes for all three endings.
+- [ ] **Step 5.** **Release.** Accessibility, performance (first load under 500 KB before images and audio), and testing in Safari, Firefox and Chrome.
+- [ ] **Step 6.** **Afterwards.** Community puzzle, AI transmissions, then Chapter 2.
 
 The main risk is the writing, not the code. Step 3 therefore comes before any expensive images or audio.
 
