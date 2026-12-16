@@ -2,6 +2,7 @@
   import { untrack } from "svelte";
   import { route } from "./lib/route.svelte";
   import { getRecord } from "./lib/records";
+  import { checkNetwork } from "./lib/network.svelte";
   import { ambience } from "./lib/sound";
   import { goTo, log } from "./lib/station.svelte";
   import type { Place } from "./lib/visits";
@@ -11,16 +12,20 @@
   import Inbox from "./views/Inbox.svelte";
   import Incidents from "./views/Incidents.svelte";
   import Log from "./views/Log.svelte";
+  import Observatory from "./views/Observatory.svelte";
   import Receiver from "./views/Receiver.svelte";
   import RecordView from "./views/Record.svelte";
   import Sealed from "./views/Sealed.svelte";
+  import Void from "./views/Void.svelte";
 
   const FIRST_RECORD = "0017";
   const TITLES: Partial<Record<Place, string>> = {
     archive: "Archive",
     receiver: "Receiver",
+    observatory: "Observatory",
     incidents: "Incidents",
     inbox: "Inbox",
+    void: "Void",
     log: "Station log",
   };
 
@@ -34,6 +39,7 @@
     if (current.view === "about") return undefined;
     if (!log.settings.noticed) return "home";
     if (current.view === "record") return record ? `archive/${record.id}` : "archive";
+    if (current.view === "void" && !log.ending) return "archive";
     return current.view;
   });
 
@@ -60,6 +66,12 @@
     document.title = title ? `${title}, NO SIGNAL` : "NO SIGNAL";
   });
 
+  // Once per visit, which also covers a visit that begins after a disconnect.
+  const visit = $derived(log.visits.at(-1)?.start);
+  $effect(() => {
+    if (visit) void checkNetwork();
+  });
+
   // With sound already on, the first click or key press brings it back.
   function wake() {
     if (log.settings.sound) ambience.start();
@@ -74,6 +86,10 @@
   <Log />
 {:else if place === "archive"}
   <Archive />
+{:else if place === "observatory"}
+  <Observatory />
+{:else if place === "void"}
+  <Void />
 {:else if place === "receiver"}
   <Receiver />
 {:else if place === "incidents"}

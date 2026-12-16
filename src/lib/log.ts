@@ -10,13 +10,23 @@ export type Settings = {
   calm: boolean;
 };
 
-export type StationLog = Progress & { version: 1; visits: Visit[]; settings: Settings };
+export type StationLog = Progress & {
+  version: 1;
+  visits: Visit[];
+  /** Record id -> how many of its gaps are filled now. */
+  filled: Record<string, number>;
+  /** Record id -> how many were filled when the visitor first read it. */
+  seen: Record<string, number>;
+  settings: Settings;
+};
 
 export const emptyLog = (reducedMotion: boolean): StationLog => ({
   version: 1,
   visits: [],
   discovered: [],
   links: [],
+  filled: {},
+  seen: {},
   // Always present, so that replacing a log also replaces its ending.
   ending: undefined,
   settings: { noticed: false, sound: false, calm: reducedMotion },
@@ -25,20 +35,27 @@ export const emptyLog = (reducedMotion: boolean): StationLog => ({
 const isDate = (value: unknown): value is string =>
   typeof value === "string" && !Number.isNaN(Date.parse(value));
 
+const isId = (value: unknown): value is string => typeof value === "string" && /^\d{4}$/.test(value);
+
+const readVersions = (value: unknown): Record<string, number> =>
+  Object.fromEntries(
+    Object.entries(value ?? {}).filter(([id, version]) => isId(id) && Number.isInteger(version) && version >= 0),
+  );
+
 const list = (value: unknown): any[] => (Array.isArray(value) ? value : []);
 
-function readVisit(stored: any): Visit[] {
+function readVisit(stored: any, index: number): Visit[] {
   if (!isDate(stored?.start) || !isDate(stored.end)) return [];
   const path: Step[] = list(stored.path)
     .filter((step) => isPlace(step?.place) && Number.isFinite(step.seconds) && step.seconds >= 0)
     .map(({ place, seconds }) => ({ place, seconds }));
-  const visit: Visit = { start: stored.start, end: stored.end, path };
+  const number = Number.isInteger(stored.number) && stored.number > 0 ? stored.number : index + 1;
+  const visit: Visit = { number, start: stored.start, end: stored.end, path };
   if (stored.closed === true) visit.closed = true;
   if (stored.event === "silence") visit.event = "silence";
+  if (stored.filled === "" || isId(stored.filled)) visit.filled = stored.filled;
   return [visit];
 }
-
-const isId = (value: unknown): value is string => typeof value === "string" && /^\d{4}$/.test(value);
 
 function readEnding(stored: any): Ending | undefined {
   if (!["answer", "silence", "terminate"].includes(stored?.how)) return;
@@ -61,6 +78,8 @@ export function readLog(raw: string | null, reducedMotion: boolean): StationLog 
     log.links = list(stored.links)
       .filter((link) => Array.isArray(link) && link.length === 2 && link.every(isId))
       .map(([a, b]) => [a, b]);
+    log.filled = readVersions(stored.filled);
+    log.seen = readVersions(stored.seen);
     log.ending = readEnding(stored.ending);
     return log;
   } catch {

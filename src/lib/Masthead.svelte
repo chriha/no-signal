@@ -6,6 +6,14 @@
 
   let { sections = false }: { sections?: boolean } = $props();
 
+  const SECTIONS = $derived([
+    ["archive", "Archive"],
+    ["observatory", "Observatory"],
+    ["receiver", "Receiver"],
+    ["incidents", "Incidents"],
+    ["inbox", "Inbox"],
+    ...(log.ending ? [["void", "Void"]] : []),
+  ]);
   const waiting = $derived(isInboxOpen(log) && !log.ending);
   const here = $derived(route.current.view === "record" ? "archive" : route.current.view);
 
@@ -22,8 +30,8 @@
   </p>
   </div>
   {#if sections}
-    <nav class="flex flex-wrap gap-x-6 text-quiet" aria-label="Sections">
-      {#each [["archive", "Archive"], ["receiver", "Receiver"], ["incidents", "Incidents"], ["inbox", "Inbox"]] as const as [id, name]}
+    <nav class="flex flex-wrap gap-x-4 text-quiet sm:gap-x-6" aria-label="Sections">
+      {#each SECTIONS as [id, name]}
         <a class="control aria-[current]:text-human" href="#/{id}" aria-current={here === id ? "page" : undefined}>
           {name}{#if id === "inbox" && waiting}<span class="ml-2 font-mono text-system">1<span class="sr-only"> new</span></span>{/if}
         </a>

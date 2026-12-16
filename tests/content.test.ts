@@ -8,15 +8,23 @@ describe("records", () => {
   it("parses every record in the repository", () => {
     const folder = "content/records";
     for (const name of readdirSync(folder)) {
-      expect(parseRecord(readFileSync(`${folder}/${name}`, "utf8"), name).html).not.toContain("{{");
+      expect(parseRecord(readFileSync(`${folder}/${name}`, "utf8"), name).versions.join()).not.toContain("{{");
     }
   });
 
   it("marks gaps and filled words", () => {
-    const { html, fields } = parseRecord(record("a {{_5}} b {{by us}}"), "0001.md");
+    const { versions: [html], fields } = parseRecord(record("a {{_5}} b {{by us}}"), "0001.md");
     expect(html).toContain('--w:5');
     expect(html).toContain('<span class="filled">by us</span>');
     expect(fields).toEqual([["Name", "A: B"]]);
+  });
+
+  it("fills gaps one at a time", () => {
+    const { versions } = parseRecord(record("{{_3|one}} {{_4}} {{_5|two}}"), "0001.md");
+    const gaps = versions.map((html) => html.match(/class="gap"/g)?.length);
+    expect(gaps).toEqual([3, 2, 1]);
+    expect(versions[1]).toContain("one");
+    expect(versions[1]).not.toContain("two");
   });
 
   it("rejects broken records", () => {

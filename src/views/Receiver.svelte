@@ -12,7 +12,10 @@
   let frequency = $state(3000);
   let playing = $state(false);
   let elapsed = $state(0);
+  let started = 0;
   let timer: ReturnType<typeof setInterval> | undefined;
+
+  let voice = $state<HTMLAudioElement>();
 
   const nearest = $derived(
     recordings.reduce((a, b) => (Math.abs(+a.id - frequency) <= Math.abs(+b.id - frequency) ? a : b)),
@@ -26,7 +29,22 @@
   const noted = $derived(tuned && heard && !playing ? foundEvidence([tuned.id])[0] : undefined);
 
   // The static thins out close to a station.
-  $effect(() => ambience.static(tuned ? (playing ? 0.12 : 0.05) : Math.min(1, 0.25 + distance / 30)));
+  $effect(() => ambience.static(tuned ? (voice ? 0.02 : playing ? 0.12 : 0.05) : Math.min(1, 0.25 + distance / 30)));
+
+  // The transcript keeps the time. The voice joins it whenever the sound is on.
+  $effect(() => {
+    if (!playing || !tuned || !log.settings.sound) return;
+    const audio = new Audio(`./voices/${tuned.id}.mp3`);
+    audio.volume = 0.8;
+    audio.addEventListener("canplay", () => (audio.currentTime = (performance.now() - started) / 1000), { once: true });
+    // A recording that cannot be played still has its transcript.
+    audio.play().catch(() => {});
+    voice = audio;
+    return () => {
+      audio.pause();
+      voice = undefined;
+    };
+  });
 
   onDestroy(() => {
     clearInterval(timer);
@@ -51,7 +69,7 @@
     if (!recording) return;
     stop();
     ambience.click();
-    const started = performance.now();
+    started = performance.now();
     playing = true;
     timer = setInterval(() => {
       elapsed = (performance.now() - started) / 1000;

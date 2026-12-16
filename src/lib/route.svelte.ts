@@ -1,4 +1,4 @@
-const SECTIONS = ["archive", "receiver", "incidents", "inbox", "log"] as const;
+const SECTIONS = ["archive", "observatory", "receiver", "incidents", "inbox", "void", "log"] as const;
 export type Section = (typeof SECTIONS)[number];
 
 export type Route = { view: "home" } | { view: "about" } | { view: Section } | { view: "record"; id: string };

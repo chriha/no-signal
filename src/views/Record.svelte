@@ -3,14 +3,28 @@
   import type { RecordModule } from "../../tools/records";
   import Conversation from "../lib/Conversation.svelte";
   import Frame from "../lib/Frame.svelte";
-  import { discover } from "../lib/station.svelte";
+  import { network } from "../lib/network.svelte";
+  import { discover, log, markSeen } from "../lib/station.svelte";
   import { foundEvidence } from "../lib/story";
 
   let { record }: { record: RecordModule } = $props();
 
   const noted = $derived(foundEvidence([record.id])[0]);
 
-  onMount(() => discover(record.id));
+  const latest = $derived(
+    Math.min(record.versions.length - 1, Math.max(log.filled[record.id] ?? 0, network.files[record.id] ?? 0)),
+  );
+  const first = $derived(Math.min(latest, log.seen[record.id] ?? latest));
+  let asFirstRead = $state(false);
+  const version = $derived(asFirstRead ? first : latest);
+
+  // A glitch always means that the network has changed something.
+  const changed = $derived(log.visits.at(-1)?.filled === record.id && !log.settings.calm);
+
+  onMount(() => {
+    discover(record.id);
+    markSeen(record.id, latest);
+  });
 </script>
 
 <Frame lamp>
@@ -28,7 +42,21 @@
     </dl>
 
     {#if record.conversation.length}<Conversation lines={record.conversation} />{/if}
-    <div class="record-body mt-8 text-[1.0625rem] leading-[1.7]">{@html record.html}</div>
+    {#if first < latest}
+      <div class="mt-6 flex flex-wrap gap-x-6 text-sm text-quiet" role="group" aria-label="Compare versions">
+        <button class="control aria-pressed:text-human" aria-pressed={!asFirstRead} onclick={() => (asFirstRead = false)}>
+          As it is now
+        </button>
+        <button class="control aria-pressed:text-human" aria-pressed={asFirstRead} onclick={() => (asFirstRead = true)}>
+          As you first read it
+        </button>
+      </div>
+    {/if}
+    {#key version}
+      <div class={["record-body mt-8 text-[1.0625rem] leading-[1.7]", changed && "glitch"]}>
+        {@html record.versions[version]}
+      </div>
+    {/key}
   </article>
 
   {#if noted}

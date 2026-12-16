@@ -6,6 +6,7 @@
   const DOING: Partial<Record<Place, string>> = {
     home: "waiting",
     archive: "searching",
+    observatory: "watching",
     receiver: "listening",
     inbox: "writing",
   };

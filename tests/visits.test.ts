@@ -6,7 +6,7 @@ const MINUTE = 60_000;
 
 const visit = (path: Step[], more: Partial<Visit> = {}): Visit => {
   const at = new Date(NOW).toISOString();
-  return { start: at, end: at, path, ...more };
+  return { number: 1, start: at, end: at, path, ...more };
 };
 const first: Step[] = [
   { place: "home", seconds: 10 },
@@ -34,6 +34,12 @@ describe("visits", () => {
     expect(connectedVisits([...Array(6).fill(visit(first)), bounce])).toHaveLength(5);
     expect(arrive([bounce], "home", NOW + 60 * MINUTE)).toHaveLength(1);
   });
+});
+
+it("keeps counting visits that are no longer kept", () => {
+  let visits: Visit[] = [];
+  for (let i = 0; i < 8; i++) visits = arrive(visits, "archive/0017", NOW + i * 60 * MINUTE);
+  expect(connectedVisits(visits).map(({ number }) => number)).toEqual([4, 5, 6, 7, 8]);
 });
 
 describe("second connection", () => {

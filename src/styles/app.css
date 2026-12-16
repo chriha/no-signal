@@ -145,3 +145,27 @@
     outline-offset: 2px;
   }
 }
+
+/* Only where the network has changed something. Short, and without any flashing. */
+@utility glitch {
+  animation: glitch 700ms steps(1) both;
+}
+
+@keyframes glitch {
+  0% {
+    transform: translateX(-0.5rem) skewX(-4deg);
+    clip-path: inset(0 0 62% 0);
+  }
+  30% {
+    transform: translateX(0.4rem);
+    clip-path: inset(28% 0 18% 0);
+  }
+  60% {
+    transform: translateX(-0.15rem) skewX(1deg);
+    clip-path: inset(0 0 8% 0);
+  }
+  100% {
+    transform: none;
+    clip-path: none;
+  }
+}

@@ -84,7 +84,7 @@ The timer runs only in the Inbox and on the home screen. Someone reading a docum
 
 ### C. Files that fill themselves
 
-Documents have visible gaps. Between visits, some gaps get filled, plausibly and wrongly. A **compare** view shows the version you read against the current one. Your memory of the text becomes evidence.
+Documents have visible gaps. Between visits, some gaps get filled, plausibly and wrongly. One gap is filled per visit, in a file you have already read, and the Archive marks it as "completed". A **compare** view shows the version you first read against the current one. Your memory of the text becomes evidence.
 
 ### D. The network keeps your log
 
@@ -181,7 +181,7 @@ The Inbox shows one question: *Is anyone there?* The cursor waits.
 - **Stay silent:** after 42 seconds it answers for you, convincingly.
 - **Terminate the station:** NODE 07 joins the list as *closed*. The connection count still says 2.
 
-All three lead to the same last image: your log, with your next visit already entered.
+All three switch on Feed 07, and lead to the same last image: your log, with your next visit already entered. The Void then appears in the menu.
 
 ### After Chapter 1
 
@@ -226,9 +226,9 @@ These are mood references from the original chat. They belong to other people (g
 
 ### Images and sound
 
-- **Camera feeds:** six simple rooms modelled in Blender, rendered as low-resolution stills with three or four variants each. Moving one chair between visits needs an otherwise identical image, which image generators do not reliably deliver. Grain and grading are applied live.
+- **Camera feeds:** six simple rooms, described as data and rendered by a small path tracer in the repository (`tools/feeds/`) as low-resolution stills with three variants each. Blender turned out not to be needed. Moving one chair between visits needs an otherwise identical image, which image generators do not reliably deliver. Grain and grading are applied live.
 - **Ambience:** synthesised in the browser (hum, static, relay clicks), so there are few audio files.
-- **Voices:** about five minutes of synthetic speech, generated once, filtered to radio quality and shipped as audio files. The browser's built-in speech is not used, because it sounds different on every device.
+- **Voices:** about three minutes of synthetic speech (Kokoro, Apache 2.0), generated once, filtered to radio quality and shipped as audio files. The browser's built-in speech is not used, because it sounds different on every device.
 
 Sound is off until the visitor turns it on, and the chapter can be finished without it through transcripts.
 
@@ -258,11 +258,14 @@ type StationLog = {
   visits: {                         // last 5 kept
     start: string; end: string;
     path: { place: string; seconds: number }[];  // seconds with the page in view
+    number: number;                 // counts every visit, also those no longer kept
+    filled?: string;                // the record that was changed for this visit
     closed?: boolean;               // left with "Disconnect"
     event?: string;                 // the one unusual event of this visit
   }[];
   discovered: string[];             // records read, recordings heard to the end
-  seen: Record<string, number>;     // file id -> version last read
+  filled: Record<string, number>;   // file id -> gaps filled now
+  seen: Record<string, number>;     // file id -> gaps filled when first read
   links: [string, string][];        // case board connections
   fragment?: number;                // 1-6, assigned after Chapter 1
   ending?: { how: "answer" | "silence" | "terminate"; at: string; began: string; text: string };
@@ -365,7 +368,14 @@ Each step ends with something that can be opened and judged. Ticked items are bu
   - [x] From the third visit, the second connection leaves the path and opens what the visitor needs next
   - [x] Tests that the chapter can be solved
   - [ ] Finished by someone unfamiliar, without help
-- [ ] **Step 4.** **Chapter 1, finished.** Camera feeds, voices, filled gaps, Void, ending and live events from `network.json`. *Done when* the automated playthrough passes for all three endings.
+- [x] **Step 4.** **Chapter 1, finished.** Camera feeds, voices, filled gaps, Void, ending and live events from `network.json`. *Done when* the automated playthrough passes for all three endings.
+  - [x] Observatory: six feeds, exactly one of which differs on each visit, and Feed 07
+  - [x] Voices for all six recordings, in step with the transcript
+  - [x] Gaps that get filled between visits, with the compare view
+  - [x] The Void
+  - [x] The staged ending: Inbox, Feed 07, station log, Void
+  - [x] Live events from `network.json`
+  - [x] Automated playthrough of all three endings, run before every deployment
 - [ ] **Step 5.** **Release.** Accessibility, performance (first load under 500 KB before images and audio), and testing in Safari, Firefox and Chrome.
 - [ ] **Step 6.** **Afterwards.** Community puzzle, AI transmissions, then Chapter 2.
 

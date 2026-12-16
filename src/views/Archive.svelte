@@ -48,6 +48,9 @@
           <a class="flex min-h-14 items-center gap-5 transition-colors hover:bg-sheet" href="#/archive/{record.id}">
             <span class="font-mono text-system">{record.id}</span>
             <span class="flex-1">{record.passphrase && !read ? "Sealed record" : record.title}</span>
+            {#if read && log.visits.at(-1)?.filled === record.id}
+              <span class="font-mono text-sm text-system">completed</span>
+            {/if}
             {#if !read}<span class="text-sm text-quiet">{record.passphrase ? "sealed" : "not read"}</span>{/if}
           </a>
         </li>

@@ -1,0 +1,12 @@
+{
+  "transmissions": [
+    {
+      "id": "first-move",
+      "start": "2026-12-16T03:17:42Z",
+      "from": "STATION 05",
+      "text": "Good evening to all stations. I have made my move. Please take your time."
+    }
+  ],
+  "stations": [],
+  "files": []
+}

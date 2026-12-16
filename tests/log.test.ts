@@ -22,8 +22,10 @@ describe("station log", () => {
     const log = emptyLog(false);
     log.settings.noticed = true;
     log.visits = [
-      { start: at, end: at, path: [{ place: "archive/0017", seconds: 9 }], closed: true, event: "silence" },
+      { number: 7, start: at, end: at, path: [{ place: "archive/0017", seconds: 9 }], closed: true, event: "silence", filled: "0017" },
     ];
+    log.filled = { "0017": 1 };
+    log.seen = { "0017": 0 };
     expect(readLog(serialiseLog(log, 2), false)).toEqual(log);
   });
 
@@ -32,7 +34,7 @@ describe("station log", () => {
     const good = { place: "archive/0017", seconds: 9 };
     const path = [good, null, { place: "javascript:", seconds: 1 }, { place: "log", seconds: -1 }, { place: "log" }];
     const raw = JSON.stringify({ version: 1, settings: {}, visits: [null, { start: "x", end: at, path }, { start: at, end: at, path }] });
-    expect(readLog(raw, false)!.visits).toEqual([{ start: at, end: at, path: [good] }]);
+    expect(readLog(raw, false)!.visits).toEqual([{ number: 3, start: at, end: at, path: [good] }]);
   });
 
   it("refuses a file that is not a station log", () => {

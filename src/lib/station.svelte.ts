@@ -1,4 +1,5 @@
 import { emptyLog, parseLog, readLog, serialiseLog, STORAGE_KEY, type Settings } from "./log";
+import { nextToFill } from "./records";
 import { isLinked, type Ending } from "./story";
 import { arrive, connectedVisits, isOpen, type Place } from "./visits";
 
@@ -33,10 +34,22 @@ const saveVisit = () => {
   if (connectedVisits(log.visits).length) save();
 };
 
+/** Between two visits, the network fills one gap in a record that was read before. */
+function fillGap() {
+  const visit = log.visits.at(-1)!;
+  if (visit.number === 1 || visit.filled !== undefined) return;
+  visit.filled = nextToFill(log.discovered, log.filled) ?? "";
+  if (!visit.filled) return;
+  const version = log.filled[visit.filled] ?? 0;
+  log.seen[visit.filled] ??= version;
+  log.filled[visit.filled] = version + 1;
+}
+
 export function goTo(place: Place | undefined) {
   here = place;
   if (!place) return;
   log.visits = arrive(log.visits, place, Date.now());
+  if (place !== "home") fillGap();
   saveVisit();
 }
 
@@ -57,6 +70,13 @@ export function markSilence() {
 export function discover(id: string) {
   if (log.discovered.includes(id)) return;
   log.discovered.push(id);
+  save();
+}
+
+/** Remembers how a record looked when it was first read. */
+export function markSeen(id: string, version: number) {
+  if (log.seen[id] !== undefined) return;
+  log.seen[id] = version;
   save();
 }
 

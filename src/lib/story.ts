@@ -87,3 +87,33 @@ export function nextVisit(now: Date): Date {
   if (next <= now) next.setDate(next.getDate() + 1);
   return next;
 }
+
+/** The station whose feed changes with each visit, from the second on. */
+const FEED_ORDER = ["04", "02", "06", "05", "01", "03"];
+const FEED_VARIANTS = 3;
+
+export const changedFeed = (visit: number): string | undefined =>
+  visit > 1 ? FEED_ORDER[(visit - 2) % FEED_ORDER.length] : undefined;
+
+/** Which image a feed shows. Between two visits exactly one feed differs. */
+export function feedVariant(station: string, visit: number): number {
+  const first = FEED_ORDER.indexOf(station) + 2;
+  const changes = visit < first ? 0 : Math.floor((visit - first) / FEED_ORDER.length) + 1;
+  return changes % FEED_VARIANTS;
+}
+
+/** The record the visitor opened last. */
+export const lastRecord = (visits: Visit[]): string | undefined =>
+  visits
+    .flatMap(({ path }) => path)
+    .findLast(({ place }) => place.startsWith("archive/"))
+    ?.place.slice("archive/".length);
+
+/** Where the visitor goes most often, and so where the network expects them next. */
+export function expectedPlace(visits: Visit[]): Place {
+  const counts = new Map<Place, number>();
+  for (const { place } of visits.flatMap(({ path }) => path)) {
+    if (place !== "void" && place !== "home") counts.set(place, (counts.get(place) ?? 0) + 1);
+  }
+  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "log";
+}

@@ -8,6 +8,8 @@ export type Place = "home" | Section | `archive/${string}`;
 export type Step = { place: Place; seconds: number };
 
 export type Visit = {
+  /** Counts every visit, also those no longer kept. */
+  number: number;
   start: string;
   end: string;
   path: Step[];
@@ -15,13 +17,15 @@ export type Visit = {
   closed?: boolean;
   /** The one unusual event this visit has had. */
   event?: "silence";
+  /** The record in which a gap was filled for this visit. Empty if there was none to fill. */
+  filled?: string;
 };
 
 export const VISITS_KEPT = 5;
 const BREAK_MS = 30 * 60 * 1000;
 
 export const isPlace = (value: unknown): value is Place =>
-  typeof value === "string" && /^(home|archive|receiver|incidents|inbox|log|archive\/\d{4})$/.test(value);
+  typeof value === "string" && /^(home|archive|observatory|receiver|incidents|inbox|void|log|archive\/\d{4})$/.test(value);
 
 /** The visits worth remembering. Someone who never went past the corridor was not connected. */
 export const connectedVisits = (visits: Visit[]) =>
@@ -36,7 +40,10 @@ export function arrive(visits: Visit[], place: Place, now: number): Visit[] {
   const last = visits.at(-1);
   const at = new Date(now).toISOString();
   const step = { place, seconds: 0 };
-  if (!isOpen(last, now)) return [...connectedVisits(visits), { start: at, end: at, path: [step] }];
+  if (!isOpen(last, now)) {
+    const before = connectedVisits(visits);
+    return [...before, { number: (before.at(-1)?.number ?? 0) + 1, start: at, end: at, path: [step] }];
+  }
   const path = last.path.at(-1)?.place === place ? last.path : [...last.path, step];
   return [...visits.slice(0, -1), { ...last, end: at, path }];
 }

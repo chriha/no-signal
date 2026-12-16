@@ -17,6 +17,13 @@ export function knownRecords(discovered: string[]): RecordModule[] {
     .sort((a, b) => a.id.localeCompare(b.id));
 }
 
+/** A read record that still has a gap to fill. The one changed least comes first. */
+export function nextToFill(discovered: string[], filled: Record<string, number>): string | undefined {
+  return discovered
+    .filter((id) => (filled[id] ?? 0) < (byId.get(id)?.versions.length ?? 1) - 1)
+    .sort((a, b) => (filled[a] ?? 0) - (filled[b] ?? 0))[0];
+}
+
 const letters = (text: string) => text.toUpperCase().replace(/[^A-Z]/g, "");
 
 export const opensWith = (record: RecordModule, words: string) =>

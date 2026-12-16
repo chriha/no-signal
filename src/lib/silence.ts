@@ -6,11 +6,14 @@ const SIGNS_OF_LIFE = ["pointerdown", "pointermove", "keydown", "input", "wheel"
 /**
  * Calls back once after 42 seconds without input. Time in a hidden tab does
  * not count: someone who is elsewhere is absent, not silent.
- * Returns a function that stops listening.
+ * `onQuiet` follows the count. Returns a function that stops listening.
  */
-export function onSilence(callback: () => void): () => void {
+export function onSilence(callback: () => void, onQuiet?: (seconds: number) => void): () => void {
   let quiet = 0;
-  const reset = () => (quiet = 0);
+  const reset = () => {
+    quiet = 0;
+    onQuiet?.(0);
+  };
   const stop = () => {
     clearInterval(timer);
     for (const type of SIGNS_OF_LIFE) removeEventListener(type, reset);
@@ -18,6 +21,7 @@ export function onSilence(callback: () => void): () => void {
   const timer = setInterval(() => {
     if (document.hidden) return;
     quiet += 1;
+    onQuiet?.(quiet);
     if (quiet < SILENCE_SECONDS) return;
     stop();
     callback();

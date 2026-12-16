@@ -2,6 +2,7 @@
   import { onDestroy, tick } from "svelte";
   import { inbox } from "../../content/chapter1";
   import Frame from "../lib/Frame.svelte";
+  import { network } from "../lib/network.svelte";
   import { getRecord } from "../lib/records";
   import { onSilence, SILENCE_SECONDS } from "../lib/silence";
   import { ambience } from "../lib/sound";
@@ -119,8 +120,8 @@
             <p>{inbox.terminated}</p>
           {/if}
           <p class="mt-10">
-            Your next visit has been entered in the
-            <a class="py-3 underline underline-offset-4" href="#/log">station log</a>.
+            Feed 07 is on.
+            <a class="py-3 underline underline-offset-4" href="#/observatory">Observatory</a>
           </p>
         </section>
       {:else if !asked}
@@ -168,6 +169,20 @@
           <p class="mt-4 text-sm text-quiet">What you write stays in this browser.</p>
         </form>
       {/if}
+    {/if}
+
+    {#if network.transmissions.length}
+      <section class="mt-14 border-t border-rule pt-6">
+        <h2 class="text-quiet">To all stations</h2>
+        {#each network.transmissions as { id, from, start, text } (id)}
+          <article class="mt-5 font-mono text-system">
+            <p class="text-sm">
+              {from}, {new Date(start).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}
+            </p>
+            <p class="mt-1">{text}</p>
+          </article>
+        {/each}
+      </section>
     {/if}
   </div>
 </Frame>

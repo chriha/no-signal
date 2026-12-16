@@ -4,7 +4,8 @@ import type { Plugin } from "vite";
 export type RecordMeta = { id: string; title: string; fields: [string, string][] };
 export type ConversationLine = { time: string; who: string; text: string };
 export type RecordModule = RecordMeta & {
-  html: string;
+  /** The text as HTML: first with all gaps open, then with one more filled each time. */
+  versions: string[];
   /** Listed in the archive from the start. */
   open: boolean;
   /** Needed to read a sealed record. */
@@ -17,6 +18,7 @@ export type RecordModule = RecordMeta & {
 /**
  * Parses a record file. Two marks exist besides Markdown:
  *   {{_14}}    a gap in the document, 14 characters wide
+ *   {{_14|words}}  the same, until the network fills it in on a later visit
  *   {{words}}  words the network has filled in
  * A line such as "03:01:00 MAREN Hello" belongs to a conversation.
  */
@@ -49,19 +51,24 @@ export function parseRecord(source: string, file: string): RecordModule {
   });
   const links = [...text.matchAll(/\]\(#\/archive\/(\d{4})\)/g)].map((link) => link[1]!);
 
-  const body = text.replace(/\{\{(.+?)\}\}/g, (_, inner: string) => {
-    const gap = /^_(\d+)$/.exec(inner);
-    return gap
-      ? `<span class="gap" style="--w:${gap[1]}"><span class="sr-only">(missing)</span></span>`
-      : `<span class="filled">${inner}</span>`;
-  });
-  if (body.includes("{{")) return fail("a {{ mark is not closed");
+  const render = (filled: number) => {
+    let fillable = 0;
+    const body = text.replace(/\{\{(.+?)\}\}/g, (_, inner: string) => {
+      const gap = /^_(\d+)(?:\|(.+))?$/.exec(inner);
+      if (!gap) return `<span class="filled">${inner}</span>`;
+      if (gap[2] && fillable++ < filled) return `<span class="filled">${gap[2]}</span>`;
+      return `<span class="gap" style="--w:${gap[1]}"><span class="sr-only">(missing)</span></span>`;
+    });
+    if (body.includes("{{")) return fail("a {{ mark is not closed");
+    return marked.parse(body, { async: false });
+  };
+  const fills = text.match(/\{\{_\d+\|/g)?.length ?? 0;
 
   return {
     id,
     title,
     fields,
-    html: marked.parse(body, { async: false }),
+    versions: Array.from({ length: fills + 1 }, (_, filled) => render(filled)),
     open: values.open === "true",
     passphrase: values.passphrase,
     links,

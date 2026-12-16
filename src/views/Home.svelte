@@ -2,6 +2,7 @@
   import Connections from "../lib/Connections.svelte";
   import Controls from "../lib/Controls.svelte";
   import Masthead from "../lib/Masthead.svelte";
+  import { network } from "../lib/network.svelte";
   import { onSilence } from "../lib/silence";
   import { ambience } from "../lib/sound";
   import { log, markSilence, updateSettings } from "../lib/station.svelte";
@@ -92,7 +93,7 @@
           <h2 class="mb-1">STATIONS</h2>
           <ul class="grid w-fit grid-cols-2 gap-x-8 sm:grid-cols-3">
             {#each STATIONS as station}
-              <li>{station} closed</li>
+              <li>{station} {network.stations[station] ?? "closed"}</li>
             {/each}
           </ul>
         </div>

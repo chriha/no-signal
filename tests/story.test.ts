@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { contradictions, evidence, KEY, remarks } from "../content/chapter1";
 import { recordings } from "../content/recordings";
 import { SILENCE_SECONDS } from "../src/lib/silence";
-import { compare, isInboxOpen, nextStep, nextVisit, transmission, type Progress } from "../src/lib/story";
+import { changedFeed, compare, feedVariant, isInboxOpen, lastRecord, nextStep, nextVisit, transmission, type Progress } from "../src/lib/story";
 import { secondConnection, type Step, type Visit } from "../src/lib/visits";
 import { parseRecord } from "../tools/records";
 
@@ -14,7 +14,7 @@ const records = new Map(
     return [record.id, record];
   }),
 );
-const visit = (path: Step[], more: Partial<Visit> = {}): Visit => ({ start: "", end: "", path, ...more });
+const visit = (path: Step[], more: Partial<Visit> = {}): Visit => ({ number: 1, start: "", end: "", path, ...more });
 
 describe("chapter 1 can be solved", () => {
   it("has no broken references", () => {
@@ -33,7 +33,7 @@ describe("chapter 1 can be solved", () => {
 
   it("lists the true frequency of every station", () => {
     for (const { id, station } of recordings) {
-      expect(records.get("0012")!.html).toMatch(new RegExp(`<td>${station}</td>\\s*<td>${id} kHz</td>`));
+      expect(records.get("0012")!.versions[0]).toMatch(new RegExp(`<td>${station}</td>\\s*<td>${id} kHz</td>`));
     }
   });
 
@@ -120,4 +120,25 @@ describe("the transmission", () => {
 it("enters the next visit at 03:17:42, always in the future", () => {
   expect(nextVisit(new Date(2026, 11, 16, 12))).toEqual(new Date(2026, 11, 17, 3, 17, 42));
   expect(nextVisit(new Date(2026, 11, 16, 1))).toEqual(new Date(2026, 11, 16, 3, 17, 42));
+});
+
+it("changes exactly one feed between two visits", () => {
+  const stations = ["01", "02", "03", "04", "05", "06"];
+  for (let visit = 2; visit < 40; visit++) {
+    const changed = stations.filter((station) => feedVariant(station, visit) !== feedVariant(station, visit - 1));
+    expect(changed).toEqual([changedFeed(visit)]);
+  }
+  expect(stations.map((station) => feedVariant(station, 1))).toEqual([0, 0, 0, 0, 0, 0]);
+});
+
+it("finds the record that was opened last", () => {
+  expect(lastRecord([visit([{ place: "archive/0017", seconds: 1 }, { place: "archive/0042", seconds: 1 }, { place: "log", seconds: 1 }])])).toBe("0042");
+  expect(lastRecord([])).toBeUndefined();
+});
+
+it("has an image for every feed and a voice for every recording", () => {
+  const feeds = readdirSync("public/feeds");
+  for (const station of [1, 2, 3, 4, 5, 6]) for (const variant of [0, 1, 2]) expect(feeds).toContain(`0${station}-${variant}.webp`);
+  expect(feeds).toContain("07.webp");
+  expect(readdirSync("public/voices").sort()).toEqual(recordings.map(({ id }) => `${id}.mp3`));
 });
