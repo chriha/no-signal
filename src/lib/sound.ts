@@ -11,6 +11,7 @@ class Ambience {
   #master?: GainNode;
   #air?: BiquadFilterNode;
   #hum?: GainNode;
+  #static?: GainNode;
   #relay?: ReturnType<typeof setInterval>;
   #place: Place = "corridor";
 
@@ -34,6 +35,11 @@ class Ambience {
     if (!this.#context) return;
     this.#fade(this.#air!.frequency, place === "corridor" ? 320 : 170, seconds);
     this.#fade(this.#hum!.gain, place === "corridor" ? 0.09 : 0.16, seconds);
+  }
+
+  /** Static on the receiver, from 0 (none) to 1 (between stations). */
+  static(level: number) {
+    if (this.#context) this.#fade(this.#static!.gain, level * 0.07, 0.15);
   }
 
   /** Walking towards the light: the room opens up. */
@@ -77,6 +83,10 @@ class Ambience {
     this.#air = new BiquadFilterNode(context, { type: "lowpass", frequency: 320, Q: 0.4 });
     air.connect(this.#air).connect(new GainNode(context, { gain: 0.16 })).connect(this.#master);
     air.start();
+
+    this.#static = new GainNode(context, { gain: 0 });
+    air.connect(new BiquadFilterNode(context, { type: "bandpass", frequency: 2100, Q: 0.7 })).connect(this.#static);
+    this.#static.connect(this.#master);
 
     this.#context = context;
     this.enter(this.#place, 0.1);

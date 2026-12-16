@@ -32,12 +32,14 @@ To start again as a first-time visitor, use **About > Delete everything** on the
 ## Structure
 
 ```
-content/records/   story records, one Markdown file each
-src/views/         screens
-src/lib/           station log, visits, routes, clock, silence timer, sound, corridor shader
-src/styles/        theme values and shared styles
-tools/records.ts   turns records into modules, and fails the build on a broken one
-tests/             unit tests
+content/records/       story records, one Markdown file each
+content/recordings.ts  what the receiver plays
+content/chapter1.ts    case board and Inbox
+src/views/             screens
+src/lib/               station log, visits, story rules, routes, clock, silence timer, sound, corridor shader
+src/styles/            theme values and shared styles
+tools/records.ts       turns records into modules, and fails the build on a broken one
+tests/                 unit tests
 ```
 
 Built with Svelte 5, TypeScript, Vite and Tailwind CSS 4.
@@ -56,7 +58,13 @@ fields:
 
 Ordinary Markdown. {{_14}} is a gap 14 characters wide,
 and {{these words}} were filled in by the network.
+
+03:01:00 MAREN A line like this becomes part of a conversation.
 ```
+
+Two optional lines above `fields:` control access: `open: true` lists the record in the Archive from the start, and `passphrase: SOME WORDS` seals it. A record also appears in the Archive once the visitor has read another one that links to it, with `[0051](#/archive/0051)`.
+
+`tests/story.test.ts` checks that Chapter 1 can be solved: every reference exists, the frequencies match, and the passphrase is really spelled out in 0042.
 
 ## Deploy
 

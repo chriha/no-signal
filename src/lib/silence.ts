@@ -1,7 +1,7 @@
 /** After this many seconds of silence, the network speaks for you. */
 export const SILENCE_SECONDS = 42;
 
-const SIGNS_OF_LIFE = ["pointerdown", "pointermove", "keydown", "wheel", "touchstart"] as const;
+const SIGNS_OF_LIFE = ["pointerdown", "pointermove", "keydown", "input", "wheel", "touchstart"] as const;
 
 /**
  * Calls back once after 42 seconds without input. Time in a hidden tab does

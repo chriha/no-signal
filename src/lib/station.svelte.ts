@@ -1,4 +1,5 @@
 import { emptyLog, parseLog, readLog, serialiseLog, STORAGE_KEY, type Settings } from "./log";
+import { isLinked, type Ending } from "./story";
 import { arrive, connectedVisits, isOpen, type Place } from "./visits";
 
 const SAVE_EVERY_SECONDS = 5;
@@ -51,6 +52,25 @@ export function markSilence() {
   const visit = log.visits.at(-1);
   if (visit) visit.event = "silence";
   saveVisit();
+}
+
+export function discover(id: string) {
+  if (log.discovered.includes(id)) return;
+  log.discovered.push(id);
+  save();
+}
+
+export function link(pair: [string, string]) {
+  if (isLinked(log.links, pair)) return;
+  log.links.push(pair);
+  save();
+}
+
+/** The final choice. It is made once. */
+export function end(ending: Ending) {
+  if (log.ending) return;
+  log.ending = ending;
+  save();
 }
 
 export function updateSettings(change: Partial<Settings>) {

@@ -1,12 +1,20 @@
 <script lang="ts">
   import { log } from "./station.svelte";
-  import { describe, secondConnection } from "./visits";
+  import { nextStep } from "./story";
+  import { describe, secondConnection, type Place } from "./visits";
 
-  const other = $derived(secondConnection(log.visits));
+  const DOING: Partial<Record<Place, string>> = {
+    home: "waiting",
+    archive: "searching",
+    receiver: "listening",
+    inbox: "writing",
+  };
+
+  const other = $derived(secondConnection(log.visits, nextStep(log)));
   const status = $derived.by(() => {
     if (!other.place) return "silent";
     if (other.silent) return `${describe(other.place)} / silent`;
-    return `${describe(other.place)} / ${other.place === "home" ? "waiting" : "reading"}`;
+    return `${describe(other.place)} / ${DOING[other.place] ?? "reading"}`;
   });
 </script>
 

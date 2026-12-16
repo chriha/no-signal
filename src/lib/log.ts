@@ -1,3 +1,4 @@
+import type { Ending, Progress } from "./story";
 import { connectedVisits, isPlace, type Step, type Visit } from "./visits";
 
 export const STORAGE_KEY = "nosignal.v1";
@@ -9,12 +10,15 @@ export type Settings = {
   calm: boolean;
 };
 
-/** Discoveries and the inbox join this object in step 3 of the plan. */
-export type StationLog = { version: 1; visits: Visit[]; settings: Settings };
+export type StationLog = Progress & { version: 1; visits: Visit[]; settings: Settings };
 
 export const emptyLog = (reducedMotion: boolean): StationLog => ({
   version: 1,
   visits: [],
+  discovered: [],
+  links: [],
+  // Always present, so that replacing a log also replaces its ending.
+  ending: undefined,
   settings: { noticed: false, sound: false, calm: reducedMotion },
 });
 
@@ -34,6 +38,14 @@ function readVisit(stored: any): Visit[] {
   return [visit];
 }
 
+const isId = (value: unknown): value is string => typeof value === "string" && /^\d{4}$/.test(value);
+
+function readEnding(stored: any): Ending | undefined {
+  if (!["answer", "silence", "terminate"].includes(stored?.how)) return;
+  if (!isDate(stored.at) || !isDate(stored.began) || typeof stored.text !== "string") return;
+  return { how: stored.how, at: stored.at, began: stored.began, text: stored.text };
+}
+
 /** Reads a stored or imported log. Returns nothing if it is not one. */
 export function readLog(raw: string | null, reducedMotion: boolean): StationLog | undefined {
   if (!raw) return;
@@ -45,6 +57,11 @@ export function readLog(raw: string | null, reducedMotion: boolean): StationLog 
       if (typeof stored.settings?.[key] === "boolean") log.settings[key] = stored.settings[key];
     }
     log.visits = connectedVisits(list(stored.visits).flatMap(readVisit));
+    log.discovered = [...new Set(list(stored.discovered).filter(isId))];
+    log.links = list(stored.links)
+      .filter((link) => Array.isArray(link) && link.length === 2 && link.every(isId))
+      .map(([a, b]) => [a, b]);
+    log.ending = readEnding(stored.ending);
     return log;
   } catch {
     return;

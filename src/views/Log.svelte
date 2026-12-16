@@ -1,19 +1,12 @@
 <script lang="ts">
-  import { onMount } from "svelte";
-  import Connections from "../lib/Connections.svelte";
-  import Controls from "../lib/Controls.svelte";
-  import Masthead from "../lib/Masthead.svelte";
+  import Frame from "../lib/Frame.svelte";
   import { log } from "../lib/station.svelte";
+  import { nextVisit } from "../lib/story";
   import { connectedVisits, describe, type Visit } from "../lib/visits";
-
-  let heading: HTMLHeadingElement;
 
   const visits = $derived(connectedVisits(log.visits).reverse());
 
-  onMount(() => {
-    scrollTo(0, 0);
-    heading.focus({ preventScroll: true });
-  });
+  const upcoming = nextVisit(new Date()).toISOString();
 
   const day = (at: string) =>
     new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
@@ -27,13 +20,23 @@
   }
 </script>
 
-<div class="flex min-h-dvh flex-col">
-  <Masthead />
-
-  <main class="fade-in mx-auto w-full max-w-[38rem] flex-1 px-5 pt-10 pb-16 font-mono text-system sm:pt-16">
-    <h1 bind:this={heading} tabindex="-1" class="text-xl">STATION LOG 07</h1>
+<Frame>
+  <div class="mx-auto max-w-[38rem] font-mono text-system">
+    <h1 tabindex="-1" class="text-xl">STATION LOG 07</h1>
 
     <ol class="mt-8">
+      {#if log.ending}
+        <!-- The only red in Chapter 1. -->
+        <li class="border-t-2 border-alarm py-5">
+          <h2>{day(upcoming)}</h2>
+          <p class="text-sm">{time(upcoming)}, connected</p>
+          <ul class="mt-3 text-sm">
+            {#each ["CORRIDOR", "INBOX"] as place}
+              <li class="flex justify-between gap-6"><span>{place}</span><span class="tabular-nums">0:42</span></li>
+            {/each}
+          </ul>
+        </li>
+      {/if}
       {#each visits as visit, index (visit.start)}
         <li class="border-t border-rule py-5">
           <h2>{day(visit.start)}</h2>
@@ -43,9 +46,7 @@
               <li class="flex justify-between gap-6">
                 {#if step.place.startsWith("archive/")}
                   <!-- The padding enlarges the tap area without moving the line. -->
-                  <a class="py-3 underline decoration-system/40 underline-offset-4 hover:decoration-system" href="#/{step.place}">
-                    {describe(step.place)}
-                  </a>
+                  <span><a class="py-3 underline decoration-system/40 underline-offset-4 hover:decoration-system" href="#/{step.place}">{describe(step.place)}</a></span>
                 {:else}
                   <span>{describe(step.place)}</span>
                 {/if}
@@ -56,10 +57,11 @@
         </li>
       {/each}
     </ol>
-  </main>
 
-  <footer class="flex flex-col gap-4 px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-8 sm:pb-5 lg:flex-row lg:items-end lg:justify-between">
-    <Connections />
-    <Controls connected />
-  </footer>
-</div>
+    {#if log.ending}
+      <p class="border-t border-rule pt-8 font-sans text-sm text-quiet">
+        End of Chapter 1. To play it again from the start, use "Delete everything" on the About page.
+      </p>
+    {/if}
+  </div>
+</Frame>

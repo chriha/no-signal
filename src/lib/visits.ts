@@ -1,7 +1,8 @@
+import type { Section } from "./route.svelte";
 import { SILENCE_SECONDS } from "./silence";
 
-/** Where a connection can be: the corridor, the station log, or a record. */
-export type Place = "home" | "log" | `archive/${string}`;
+/** Where a connection can be: the corridor, a section, or a record. */
+export type Place = "home" | Section | `archive/${string}`;
 
 /** Time spent in one place. Only seconds with the page in view count. */
 export type Step = { place: Place; seconds: number };
@@ -16,11 +17,11 @@ export type Visit = {
   event?: "silence";
 };
 
-const VISITS_KEPT = 5;
+export const VISITS_KEPT = 5;
 const BREAK_MS = 30 * 60 * 1000;
 
 export const isPlace = (value: unknown): value is Place =>
-  typeof value === "string" && /^(home|log|archive\/\d{4})$/.test(value);
+  typeof value === "string" && /^(home|archive|receiver|incidents|inbox|log|archive\/\d{4})$/.test(value);
 
 /** The visits worth remembering. Someone who never went past the corridor was not connected. */
 export const connectedVisits = (visits: Visit[]) =>
@@ -44,12 +45,16 @@ export function arrive(visits: Visit[], place: Place, now: number): Visit[] {
  * The second connection: the previous visit again, at its own pace. No stop
  * lasts longer than 42 seconds. Where the visit ended there are 42 seconds of
  * silence, then it starts over. On a first visit there is nothing to repeat.
+ * From the third visit on it soon leaves that path for `lead`, the place the
+ * visitor needs next.
  */
-export function secondConnection(visits: Visit[]): { place?: Place; silent: boolean } {
+export function secondConnection(visits: Visit[], lead?: Place): { place?: Place; silent: boolean } {
   const path = visits.at(-2)?.path;
   if (!path?.length) return { silent: true };
 
-  const stops = path.map(({ place, seconds }) => ({
+  const leads = lead !== undefined && visits.length >= 3;
+  const steps = leads ? [...path.slice(0, 3), { place: lead, seconds: SILENCE_SECONDS }] : path;
+  const stops = steps.map(({ place, seconds }) => ({
     place,
     seconds: Math.min(Math.max(seconds, 1), SILENCE_SECONDS),
   }));

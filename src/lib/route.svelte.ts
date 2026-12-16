@@ -1,9 +1,13 @@
-export type Route = { view: "home" } | { view: "about" } | { view: "log" } | { view: "record"; id: string };
+const SECTIONS = ["archive", "receiver", "incidents", "inbox", "log"] as const;
+export type Section = (typeof SECTIONS)[number];
+
+export type Route = { view: "home" } | { view: "about" } | { view: Section } | { view: "record"; id: string };
 
 export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#\/?/, "");
   if (path === "about") return { view: "about" };
-  if (path === "log") return { view: "log" };
+  const section = SECTIONS.find((name) => name === path);
+  if (section) return { view: section };
   const record = /^archive\/(\d{4})$/.exec(path);
   if (record) return { view: "record", id: record[1]! };
   return { view: "home" };

@@ -2,12 +2,23 @@ import { marked } from "marked";
 import type { Plugin } from "vite";
 
 export type RecordMeta = { id: string; title: string; fields: [string, string][] };
-export type RecordModule = RecordMeta & { html: string };
+export type ConversationLine = { time: string; who: string; text: string };
+export type RecordModule = RecordMeta & {
+  html: string;
+  /** Listed in the archive from the start. */
+  open: boolean;
+  /** Needed to read a sealed record. */
+  passphrase?: string;
+  /** Records this one refers to. */
+  links: string[];
+  conversation: ConversationLine[];
+};
 
 /**
  * Parses a record file. Two marks exist besides Markdown:
  *   {{_14}}    a gap in the document, 14 characters wide
  *   {{words}}  words the network has filled in
+ * A line such as "03:01:00 MAREN Hello" belongs to a conversation.
  */
 export function parseRecord(source: string, file: string): RecordModule {
   const fail = (why: string): never => {
@@ -31,7 +42,14 @@ export function parseRecord(source: string, file: string): RecordModule {
   if (!file.endsWith(`${id}.md`)) return fail(`id ${id} does not match the file name`);
   if (!title) return fail("title is missing");
 
-  const body = match[2]!.replace(/\{\{(.+?)\}\}/g, (_, inner: string) => {
+  const conversation: ConversationLine[] = [];
+  const text = match[2]!.replace(/^(\d\d:\d\d:\d\d) ([A-Z]+) (.+)\n/gm, (_, time: string, who: string, said: string) => {
+    conversation.push({ time, who, text: said });
+    return "";
+  });
+  const links = [...text.matchAll(/\]\(#\/archive\/(\d{4})\)/g)].map((link) => link[1]!);
+
+  const body = text.replace(/\{\{(.+?)\}\}/g, (_, inner: string) => {
     const gap = /^_(\d+)$/.exec(inner);
     return gap
       ? `<span class="gap" style="--w:${gap[1]}"><span class="sr-only">(missing)</span></span>`
@@ -39,7 +57,16 @@ export function parseRecord(source: string, file: string): RecordModule {
   });
   if (body.includes("{{")) return fail("a {{ mark is not closed");
 
-  return { id, title, fields, html: marked.parse(body, { async: false }) };
+  return {
+    id,
+    title,
+    fields,
+    html: marked.parse(body, { async: false }),
+    open: values.open === "true",
+    passphrase: values.passphrase,
+    links,
+    conversation,
+  };
 }
 
 /** Turns content/records/*.md into modules, so a broken record fails the build. */

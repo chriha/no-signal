@@ -6,21 +6,38 @@
   import { goTo, log } from "./lib/station.svelte";
   import type { Place } from "./lib/visits";
   import About from "./views/About.svelte";
+  import Archive from "./views/Archive.svelte";
   import Home from "./views/Home.svelte";
+  import Inbox from "./views/Inbox.svelte";
+  import Incidents from "./views/Incidents.svelte";
   import Log from "./views/Log.svelte";
-  import Record from "./views/Record.svelte";
+  import Receiver from "./views/Receiver.svelte";
+  import RecordView from "./views/Record.svelte";
+  import Sealed from "./views/Sealed.svelte";
 
-  const FIRST_RECORD = "#/archive/0017";
+  const FIRST_RECORD = "0017";
+  const TITLES: Partial<Record<Place, string>> = {
+    archive: "Archive",
+    receiver: "Receiver",
+    incidents: "Incidents",
+    inbox: "Inbox",
+    log: "Station log",
+  };
 
   const current = $derived(route.current);
   const record = $derived(current.view === "record" ? getRecord(current.id) : undefined);
   // A shared link still passes the notice first, then leads where it points.
+  const destination = $derived(
+    record || !log.discovered.includes(FIRST_RECORD) ? `#/archive/${record?.id ?? FIRST_RECORD}` : "#/archive",
+  );
   const place = $derived.by((): Place | undefined => {
     if (current.view === "about") return undefined;
     if (!log.settings.noticed) return "home";
-    if (current.view === "log") return "log";
-    return record ? `archive/${record.id}` : "home";
+    if (current.view === "record") return record ? `archive/${record.id}` : "archive";
+    return current.view;
   });
+
+  const sealed = $derived(record?.passphrase !== undefined && !log.discovered.includes(record.id));
 
   // Before the views render, so that they always have a visit to show.
   $effect.pre(() => {
@@ -36,7 +53,10 @@
   });
 
   $effect(() => {
-    const title = place === "log" ? "Station log" : place !== "home" && record && `${record.id} ${record.title}`;
+    const title =
+      record && place !== "home"
+        ? `${record.id} ${sealed ? "Sealed record" : record.title}`
+        : place && TITLES[place];
     document.title = title ? `${title}, NO SIGNAL` : "NO SIGNAL";
   });
 
@@ -52,8 +72,18 @@
   <About />
 {:else if place === "log"}
   <Log />
+{:else if place === "archive"}
+  <Archive />
+{:else if place === "receiver"}
+  <Receiver />
+{:else if place === "incidents"}
+  <Incidents />
+{:else if place === "inbox"}
+  <Inbox />
 {:else if place !== "home" && record}
-  {#key record.id}<Record {record} />{/key}
+  {#key record.id}
+    {#if sealed}<Sealed {record} />{:else}<RecordView {record} />{/if}
+  {/key}
 {:else}
-  <Home destination={record ? `#/archive/${record.id}` : FIRST_RECORD} />
+  <Home {destination} />
 {/if}

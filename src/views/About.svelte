@@ -42,8 +42,8 @@
 
   <h2 class="mt-10 text-lg font-medium">What it stores</h2>
   <p class="mt-2">
-    Your last five visits: when they were, what you opened, in what order and for how long. Also
-    your sound and calm mode settings, and that you have read the notice. The story uses the visits.
+    Your last five visits: when they were, what you opened, in what order and for how long. What you
+    have found in the story, and the answer you write in the Inbox. Also your sound and calm mode settings, and that you have read the notice. The story uses the visits.
     All of it is kept in this browser and sent nowhere. There are no accounts, cookies or analytics.
   </p>
   <p class="mt-3">

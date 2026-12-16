@@ -143,6 +143,8 @@ Target: about 45 minutes, playable in one sitting or over several visits. "Next 
 | 4 | **The incident.** The shutdown order of 14 November 1991. The conversation in 0042 is dated 17 November. | Neither speaker was there. | Linking both dates on the case board opens the Inbox channel. |
 | 5 | **The contradiction.** A transmission from NODE 07, describing your own visit. | You are being continued. | The final choice. |
 
+Three more records and five more recordings surround this path. They are optional, and tell the story of the other stations: the **station directory** (0012, six stations and their frequencies), a **supply request** (0029, Maren orders a second cup), and **Koll's memo** (0009, why CONTINUITY waits 42 seconds). Comparing 0012 with 0017 on the case board gives a first, easier contradiction: there is no Station 07.
+
 ### Puzzle sample: file 0042
 
 Shown in conversation order, as the visitor first sees it:
@@ -259,11 +261,11 @@ type StationLog = {
     closed?: boolean;               // left with "Disconnect"
     event?: string;                 // the one unusual event of this visit
   }[];
-  discovered: string[];             // file and clue ids
+  discovered: string[];             // records read, recordings heard to the end
   seen: Record<string, number>;     // file id -> version last read
   links: [string, string][];        // case board connections
   fragment?: number;                // 1-6, assigned after Chapter 1
-  inbox: { id: string; from: "you" | "network"; text: string; at: string }[];
+  ending?: { how: "answer" | "silence" | "terminate"; at: string; began: string; text: string };
   settings: { noticed: boolean; sound: boolean; captions: boolean; calm: boolean };
 };
 ```
@@ -354,7 +356,15 @@ Each step ends with something that can be opened and judged. Ticked items are bu
   - [x] Export and import of the station file, on the About page
   - [x] Delete, also when the site is open in several tabs
 - [ ] **Step 3.** **Chapter 1, playable and plain.** Archive, receiver, conversation, case board and Inbox with final text and placeholder images. *Done when* someone unfamiliar finishes it without help.
-  - [ ] From the third visit, the second connection leaves the path and opens a file not yet found (moved from step 2, as it needs more than one file)
+  - [x] Archive: open files by number, sealed files, six records
+  - [x] Receiver: six stations, with transcripts in place of voices
+  - [x] Conversation 0042, sortable by time
+  - [x] Case board with two contradictions
+  - [x] Inbox: the transmission from the visitor's own log, and the final question
+  - [x] The three endings in plain form. Their staging (Feed 07, Void) is step 4
+  - [x] From the third visit, the second connection leaves the path and opens what the visitor needs next
+  - [x] Tests that the chapter can be solved
+  - [ ] Finished by someone unfamiliar, without help
 - [ ] **Step 4.** **Chapter 1, finished.** Camera feeds, voices, filled gaps, Void, ending and live events from `network.json`. *Done when* the automated playthrough passes for all three endings.
 - [ ] **Step 5.** **Release.** Accessibility, performance (first load under 500 KB before images and audio), and testing in Safari, Firefox and Chrome.
 - [ ] **Step 6.** **Afterwards.** Community puzzle, AI transmissions, then Chapter 2.

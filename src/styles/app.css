@@ -82,6 +82,39 @@
     margin-top: 0.5em;
   }
 
+  ul {
+    margin-top: 1.25em;
+    padding-left: 1.2em;
+    list-style: "\2013\00a0\00a0";
+  }
+
+  table {
+    margin-top: 1.5em;
+    width: 100%;
+    text-align: left;
+  }
+
+  th {
+    font-weight: 400;
+    color: var(--color-quiet);
+  }
+
+  th,
+  td {
+    padding: 0.3em 1em 0.3em 0;
+    border-bottom: 1px solid var(--color-rule);
+    vertical-align: top;
+  }
+
+  a {
+    padding-block: 0.6em;
+    font-family: var(--font-mono);
+    font-size: 0.94em;
+    color: var(--color-system);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
   .filled {
     font-family: var(--font-mono);
     font-size: 0.94em;
@@ -95,5 +128,20 @@
     height: 1.15em;
     vertical-align: -0.22em;
     background: var(--color-ground);
+  }
+}
+
+@utility field {
+  min-height: 3rem;
+  padding-inline: 0.875rem;
+  border: 1px solid var(--color-quiet);
+  background: transparent;
+  font-family: var(--font-mono);
+  color: var(--color-human);
+  &::placeholder {
+    color: var(--color-quiet);
+  }
+  &:focus-visible {
+    outline-offset: 2px;
   }
 }

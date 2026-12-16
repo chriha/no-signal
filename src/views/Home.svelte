@@ -14,7 +14,7 @@
   let spoken = $state(0);
   let skippable = false;
 
-  const STATIONS = ["01", "02", "03", "04", "05", "06"];
+  const STATIONS = $derived(["01", "02", "03", "04", "05", "06", ...(log.ending?.how === "terminate" ? ["07"] : [])]);
 
   // At most one unusual event per visit.
   const hadEvent = $derived(log.visits.at(-1)?.event !== undefined);
@@ -35,7 +35,6 @@
   }
 
   function connect() {
-    updateSettings({ noticed: true });
     stage = "connecting";
     ambience.click();
     ambience.approach(6);
@@ -43,6 +42,8 @@
   }
 
   function arrive() {
+    // Only now, because a shared link opens its page as soon as this is set.
+    updateSettings({ noticed: true });
     if (location.hash !== destination) location.hash = destination;
   }
 
